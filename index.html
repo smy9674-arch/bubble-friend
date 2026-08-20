@@ -1,0 +1,414 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>비누방울 친구</title>
+<meta name="description" content="화날 때 마구 두들기면 뽀잉뽀잉 소리를 내며 튕겨나가는 비누방울 친구.">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#EAF4FB" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#08111E" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="비누방울">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+
+<style>
+:root{
+  --ground:#EAF4FB;
+  --ground-2:#D3E8F6;
+  --skin-1:#A9CFF0;
+  --skin-2:#A9D4F2;
+  --skin-3:#9CC4EE;
+  --skin-4:#B6A2EC;
+  --skin-5:#93DEC6;
+  --ring:#7FC4EE;
+  --under:rgba(23,46,72,.13);
+  --glow:rgba(139,204,240,.55);
+  --ui:rgba(23,46,72,.34);
+  --ui-bg:rgba(255,255,255,.55);
+  --patch-blue:#7FB6EE;
+  --patch-mint:#8FE0B8;
+  --patch-cream:#FFF8E4;
+  --patch-lilac:#C4A9F2;
+  --vol:#5A86B8;
+  --sheen-1:#FF9ED2;
+  --sheen-2:#FFF6A8;
+  --sheen-3:#8FE8DA;
+  --figure-opacity:.94;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --ground:#08111E;
+    --ground-2:#122A42;
+    --skin-1:#9FD0F2;
+    --skin-2:#8FC8EE;
+    --skin-3:#74B6E8;
+    --skin-4:#B197F5;
+    --skin-5:#6FE0CB;
+    --ring:#6FBEEE;
+    --under:rgba(96,176,226,.14);
+    --glow:rgba(110,190,240,.42);
+    --ui:rgba(220,236,250,.42);
+    --ui-bg:rgba(255,255,255,.07);
+    --patch-blue:#6FA8E8;
+    --patch-mint:#78DDB4;
+    --patch-cream:#FFF6DE;
+    --patch-lilac:#BFA2F5;
+    --vol:#0A2038;
+    --sheen-1:#FF8FCB;
+    --sheen-2:#FFF3A0;
+    --sheen-3:#7FE6D6;
+    --figure-opacity:.92;
+  }
+}
+:root[data-theme="dark"]{
+  --ground:#08111E;
+  --ground-2:#122A42;
+  --skin-1:#9FD0F2;
+  --skin-2:#8FC8EE;
+  --skin-3:#74B6E8;
+  --skin-4:#B197F5;
+  --skin-5:#6FE0CB;
+  --ring:#6FBEEE;
+  --under:rgba(96,176,226,.14);
+  --glow:rgba(110,190,240,.42);
+  --ui:rgba(220,236,250,.42);
+  --ui-bg:rgba(255,255,255,.07);
+  --patch-blue:#6FA8E8;
+  --patch-mint:#78DDB4;
+  --patch-cream:#FFF6DE;
+  --patch-lilac:#BFA2F5;
+  --vol:#0A2038;
+  --sheen-1:#FF8FCB;
+  --sheen-2:#FFF3A0;
+  --sheen-3:#7FE6D6;
+  --figure-opacity:.92;
+}
+
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0;
+  background:radial-gradient(130% 100% at 50% 112%, var(--ground-2) 0%, var(--ground) 58%);
+  overflow:hidden;
+  overscroll-behavior:none;
+  -webkit-tap-highlight-color:transparent;
+}
+
+.stage{
+  position:fixed; inset:0;
+  overflow:hidden;
+  touch-action:none;
+  user-select:none;
+  cursor:pointer;
+}
+canvas{position:absolute; inset:0; width:100%; height:100%; z-index:1}
+
+#pos{
+  position:absolute; left:50%; top:50%;
+  width:min(380px,68vw); aspect-ratio:4/5;
+  margin-left:calc(min(380px,68vw) / -2);
+  margin-top:calc(min(380px,68vw) * 5 / 4 / -2);
+  z-index:2; will-change:transform;
+}
+#squash{width:100%; height:100%; will-change:transform}
+#char{
+  width:100%; height:100%; display:block; overflow:visible;
+  filter:drop-shadow(0 0 26px var(--glow));
+}
+#figure{opacity:var(--figure-opacity)}
+
+.mute{
+  position:absolute; right:16px; bottom:16px; z-index:5;
+  width:38px; height:38px; border-radius:50%;
+  display:grid; place-items:center;
+  border:0; padding:0; cursor:pointer;
+  background:var(--ui-bg); color:var(--ui);
+  opacity:.45; transition:opacity .2s ease, transform .12s ease;
+  backdrop-filter:blur(6px);
+}
+.mute:hover{opacity:1}
+.mute:active{transform:scale(.9)}
+.mute:focus-visible{opacity:1; outline:2px solid var(--ring); outline-offset:3px}
+.mute svg{width:19px; height:19px; fill:currentColor}
+.mute .slash{display:none}
+.mute[aria-pressed="true"] .slash{display:block}
+</style>
+
+
+<style>
+/* 폰: 홈 화면 앱으로 열었을 때 아래 안전영역 피하기 */
+.mute{ bottom: calc(16px + env(safe-area-inset-bottom, 0px)); right: calc(16px + env(safe-area-inset-right, 0px)); }
+</style>
+</head>
+<body>
+<div class="stage" id="stage">
+  <canvas id="fx"></canvas>
+
+  <div id="pos"><div id="squash">
+    <svg id="char" viewBox="0 0 240 300" aria-hidden="true">
+      <defs>
+        <linearGradient id="skin" gradientUnits="userSpaceOnUse" x1="36" y1="24" x2="204" y2="282">
+          <stop offset="0%"   stop-color="var(--skin-1)"/>
+          <stop offset="30%"  stop-color="var(--skin-2)"/>
+          <stop offset="62%"  stop-color="var(--skin-3)"/>
+          <stop offset="86%"  stop-color="var(--skin-4)"/>
+          <stop offset="100%" stop-color="var(--skin-5)"/>
+        </linearGradient>
+
+        <radialGradient id="patchLilac" gradientUnits="userSpaceOnUse" cx="148" cy="90" r="100">
+          <stop offset="0%"   stop-color="var(--patch-lilac)" stop-opacity=".66"/>
+          <stop offset="100%" stop-color="var(--patch-lilac)" stop-opacity="0"/>
+        </radialGradient>
+        <radialGradient id="patchBlue" gradientUnits="userSpaceOnUse" cx="56" cy="205" r="92">
+          <stop offset="0%"   stop-color="var(--patch-blue)" stop-opacity=".62"/>
+          <stop offset="100%" stop-color="var(--patch-blue)" stop-opacity="0"/>
+        </radialGradient>
+        <radialGradient id="patchMint" gradientUnits="userSpaceOnUse" cx="176" cy="240" r="66">
+          <stop offset="0%"   stop-color="var(--patch-mint)" stop-opacity=".6"/>
+          <stop offset="100%" stop-color="var(--patch-mint)" stop-opacity="0"/>
+        </radialGradient>
+        <radialGradient id="patchLilac2" gradientUnits="userSpaceOnUse" cx="152" cy="272" r="44">
+          <stop offset="0%"   stop-color="var(--patch-lilac)" stop-opacity=".52"/>
+          <stop offset="100%" stop-color="var(--patch-lilac)" stop-opacity="0"/>
+        </radialGradient>
+        <radialGradient id="patchCream" gradientUnits="userSpaceOnUse" cx="104" cy="185" r="80">
+          <stop offset="0%"   stop-color="var(--patch-cream)" stop-opacity=".78"/>
+          <stop offset="100%" stop-color="var(--patch-cream)" stop-opacity="0"/>
+        </radialGradient>
+        <radialGradient id="volume" gradientUnits="userSpaceOnUse" cx="96" cy="100" r="220">
+          <stop offset="54%"  stop-color="var(--vol)" stop-opacity="0"/>
+          <stop offset="100%" stop-color="var(--vol)" stop-opacity=".22"/>
+        </radialGradient>
+
+        <linearGradient id="gloss" x1="0" y1="0" x2="0.65" y2="1">
+          <stop offset="0%"   stop-color="#FFFFFF" stop-opacity=".98"/>
+          <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+        </linearGradient>
+
+        <filter id="rimf" x="-15%" y="-15%" width="130%" height="130%" color-interpolation-filters="sRGB">
+          <feMorphology in="SourceAlpha" operator="erode" radius="2.6" result="er"/>
+          <feComposite in="SourceAlpha" in2="er" operator="out" result="band"/>
+          <feFlood flood-color="#FFFFFF" flood-opacity=".82" result="w"/>
+          <feComposite in="w" in2="band" operator="in"/>
+        </filter>
+
+        <g id="arms" fill="url(#skin)">
+          <path d="M64.2,121.73 L9.34,193.21 A21,21 0 0 0 39.8,221.83 L107.72,162.61 A30,30 0 0 0 64.2,121.73 Z"/>
+          <path d="M130.6,167.03 L203.02,240.72 A21,21 0 0 0 235.3,214.09 L176.71,128.99 A30,30 0 0 0 130.6,167.03 Z"/>
+        </g>
+        <g id="body" fill="url(#skin)"><path d="M44,132 C44,58 78,22 122,22 C164,22 196,58 196,130 C199,180 195,224 192,250 C190,271 176,284 156,284 C142,284 133,272 132,252 C131,237 109,237 108,252 C107,272 98,284 84,284 C60,284 46,271 46,250 C43,224 41,180 44,132 Z"/></g>
+        <clipPath id="armClip">
+          <path d="M64.2,121.73 L9.34,193.21 A21,21 0 0 0 39.8,221.83 L107.72,162.61 A30,30 0 0 0 64.2,121.73 Z"/>
+          <path d="M130.6,167.03 L203.02,240.72 A21,21 0 0 0 235.3,214.09 L176.71,128.99 A30,30 0 0 0 130.6,167.03 Z"/>
+        </clipPath>
+        <clipPath id="bodyClip"><path d="M44,132 C44,58 78,22 122,22 C164,22 196,58 196,130 C199,180 195,224 192,250 C190,271 176,284 156,284 C142,284 133,272 132,252 C131,237 109,237 108,252 C107,272 98,284 84,284 C60,284 46,271 46,250 C43,224 41,180 44,132 Z"/></clipPath>
+      </defs>
+
+      <ellipse cx="120" cy="292" rx="74" ry="9" fill="var(--under)"/>
+
+      <g id="figure">
+        <!-- 팔은 몸 뒤에서 흘러나와 아래로 늘어진다 -->
+        <use href="#arms"/>
+        <g clip-path="url(#armClip)">
+          <rect x="0" y="0" width="240" height="300" fill="url(#patchLilac)"/>
+          <rect x="0" y="0" width="240" height="300" fill="url(#patchBlue)"/>
+          <rect x="0" y="0" width="240" height="300" fill="url(#patchMint)"/>
+          <rect x="0" y="0" width="240" height="300" fill="url(#patchLilac2)"/>
+          <rect x="0" y="0" width="240" height="300" fill="url(#patchCream)"/>
+          <rect x="0" y="0" width="240" height="300" fill="url(#volume)"/>
+          <ellipse cx="38" cy="180" rx="8" ry="20" fill="url(#gloss)" transform="rotate(-42 38 180)"/>
+          <ellipse cx="206" cy="196" rx="6" ry="18" fill="#FFFFFF" opacity=".42" transform="rotate(38 206 196)"/>
+        </g>
+        <use href="#arms" filter="url(#rimf)"/>
+
+        <use href="#body"/>
+        <g clip-path="url(#bodyClip)">
+          <rect x="0" y="0" width="240" height="300" fill="url(#patchLilac)"/>
+          <rect x="0" y="0" width="240" height="300" fill="url(#patchBlue)"/>
+          <rect x="0" y="0" width="240" height="300" fill="url(#patchMint)"/>
+          <rect x="0" y="0" width="240" height="300" fill="url(#patchLilac2)"/>
+          <rect x="0" y="0" width="240" height="300" fill="url(#patchCream)"/>
+          <rect x="0" y="0" width="240" height="300" fill="url(#volume)"/>
+          <ellipse cx="86" cy="60" rx="19" ry="11" fill="url(#gloss)" transform="rotate(-40 86 60)"/>
+          <circle  cx="68" cy="88" r="7" fill="#FFFFFF" opacity=".85"/>
+          <ellipse cx="66" cy="180" rx="10" ry="40" fill="url(#gloss)" transform="rotate(6 66 180)"/>
+          <ellipse cx="176" cy="160" rx="6" ry="26" fill="#FFFFFF" opacity=".22"/>
+          <circle  cx="78" cy="262" r="6" fill="#FFFFFF" opacity=".45"/>
+          <circle  cx="162" cy="262" r="5" fill="#FFFFFF" opacity=".35"/>
+        </g>
+        <use href="#body" filter="url(#rimf)"/>
+      </g>
+
+      <circle cx="224" cy="46" r="11" fill="none" stroke="var(--ring)" stroke-width="3" opacity=".5"/>
+      <circle cx="234" cy="74" r="6" fill="none" stroke="var(--skin-4)" stroke-width="2.5" opacity=".45"/>
+      <circle cx="14" cy="76" r="8" fill="none" stroke="var(--ring)" stroke-width="2.5" opacity=".38"/>
+    </svg>
+  </div></div>
+
+  <button class="mute" id="mute" aria-pressed="false" aria-label="소리 끄기">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M4 9h4l5-4v14l-5-4H4z"/>
+      <path d="M16.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+      <path class="slash" d="M3 3l18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+    </svg>
+  </button>
+</div>
+
+<script>
+(() => {
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const stage = document.getElementById('stage');
+  const pos = document.getElementById('pos');
+  const squash = document.getElementById('squash');
+  const cv = document.getElementById('fx');
+  const g2 = cv.getContext('2d');
+
+  let W=0,H=0,DPR=1;
+  function fit(){
+    DPR = Math.min(devicePixelRatio||1, 2);
+    W = stage.clientWidth; H = stage.clientHeight;
+    cv.width = W*DPR; cv.height = H*DPR;
+    g2.setTransform(DPR,0,0,DPR,0,0);
+  }
+  addEventListener('resize', fit); fit();
+
+  /* ---------- 뽀잉 소리 ---------- */
+  let ac=null, master=null, soundOn=true;
+  function audio(){
+    if(ac) return ac;
+    ac = new (window.AudioContext||window.webkitAudioContext)();
+    master = ac.createGain(); master.gain.value = .5; master.connect(ac.destination);
+    return ac;
+  }
+  function boing(power){
+    if(!soundOn) return;
+    const c = audio(); if(c.state==='suspended') c.resume();
+    const t = c.currentTime;
+    const p = 0.82 + power*0.5 + Math.random()*0.18;
+
+    const pk = c.createOscillator(); pk.type='triangle';
+    const pg = c.createGain();
+    pk.frequency.setValueAtTime(1500*p, t);
+    pk.frequency.exponentialRampToValueAtTime(620*p, t+0.04);
+    pg.gain.setValueAtTime(.0001,t);
+    pg.gain.exponentialRampToValueAtTime(.26, t+0.006);
+    pg.gain.exponentialRampToValueAtTime(.0001, t+0.07);
+    pk.connect(pg).connect(master); pk.start(t); pk.stop(t+0.09);
+
+    const o = c.createOscillator(); o.type='sine';
+    const g = c.createGain();
+    o.frequency.setValueAtTime(880*p, t+0.01);
+    o.frequency.exponentialRampToValueAtTime(150*p, t+0.20);
+    const lfo = c.createOscillator(); lfo.type='sine'; lfo.frequency.value = 17 + power*10;
+    const lg = c.createGain();
+    lg.gain.setValueAtTime(120*p, t);
+    lg.gain.exponentialRampToValueAtTime(2, t+0.24);
+    lfo.connect(lg); lg.connect(o.frequency);
+    g.gain.setValueAtTime(.0001,t);
+    g.gain.exponentialRampToValueAtTime(.30 + power*.12, t+0.02);
+    g.gain.exponentialRampToValueAtTime(.0001, t+0.30);
+    o.connect(g).connect(master);
+    o.start(t); lfo.start(t); o.stop(t+0.32); lfo.stop(t+0.32);
+  }
+
+  /* ---------- 물리 ---------- */
+  let x=0,y=0,vx=0,vy=0, rot=0,vrot=0, sq=0,vsq=0, axis=0;
+  const t0 = performance.now();
+
+  /* ---------- 방울 파티클 ---------- */
+  const bubbles=[];
+  function spawn(px,py,power){
+    if(reduce) return;
+    const n = 8 + Math.round(power*10);
+    for(let i=0;i<n;i++){
+      const a = Math.random()*Math.PI*2, s = 1.4 + Math.random()*4.4*(1+power);
+      bubbles.push({x:px,y:py,vx:Math.cos(a)*s,vy:Math.sin(a)*s-1.5,r:4+Math.random()*15,life:1,
+        tint: Math.random()<.3 ? 'v' : 'b'});
+    }
+  }
+
+  /* ---------- 두들기기 ---------- */
+  let last = 0;
+  function whack(clientX, clientY){
+    const now = performance.now();
+    const gap = now - last; last = now;
+    const power = Math.max(0, Math.min(1, (260 - Math.min(gap, 260)) / 260));
+
+    const r = pos.getBoundingClientRect();
+    const bx = r.left + r.width/2, by = r.top + r.height/2;
+    let dx = bx - clientX, dy = by - clientY;
+    const d = Math.hypot(dx,dy) || 1;
+    dx/=d; dy/=d;
+
+    const kick = 16 + power*20;
+    vx += dx*kick; vy += dy*kick;
+    vrot += dx * (5 + power*7);
+    axis = Math.atan2(-dy,-dx) * 180/Math.PI;
+    sq = 0.24 + power*0.14; vsq = 0;
+
+    spawn(clientX, clientY, power);
+    boing(power);
+  }
+
+  stage.addEventListener('pointerdown', e => {
+    if(e.target.closest('.mute')) return;
+    e.preventDefault();
+    whack(e.clientX, e.clientY);
+  });
+
+  const mute = document.getElementById('mute');
+  mute.addEventListener('click', () => {
+    soundOn = !soundOn;
+    mute.setAttribute('aria-pressed', String(!soundOn));
+    mute.setAttribute('aria-label', soundOn ? '소리 끄기' : '소리 켜기');
+  });
+
+  /* ---------- 루프 ---------- */
+  function frame(now){
+    const tt = (now - t0)/1000;
+
+    vx += -x*0.16; vy += -y*0.16;
+    vx *= 0.855; vy *= 0.855;
+    x += vx; y += vy;
+    const lim = Math.max(60, Math.min(W,H)*0.26);
+    x = Math.max(-lim, Math.min(lim, x));
+    y = Math.max(-lim, Math.min(lim, y));
+
+    vrot += -rot*0.14; vrot *= 0.87; rot += vrot;
+    vsq += -sq*0.34; vsq *= 0.80; sq += vsq;
+
+    const bob = reduce ? 0 : Math.sin(tt*1.35)*8;
+    const drift = reduce ? 0 : Math.sin(tt*0.8)*5;
+    pos.style.transform = `translate(${x+drift}px, ${y+bob}px) rotate(${rot}deg)`;
+    squash.style.transform = `rotate(${axis}deg) scale(${1-sq}, ${1+sq}) rotate(${-axis}deg)`;
+
+    g2.clearRect(0,0,W,H);
+    for(let i=bubbles.length-1;i>=0;i--){
+      const b = bubbles[i];
+      b.x += b.vx; b.y += b.vy;
+      b.vy -= 0.10; b.vx *= 0.985; b.vy *= 0.985;
+      b.life -= 0.013;
+      if(b.life<=0 || b.y < -50){ bubbles.splice(i,1); continue; }
+      const al = Math.min(1, b.life*1.6);
+      g2.beginPath(); g2.arc(b.x,b.y,b.r,0,6.283);
+      g2.fillStyle = b.tint==='v' ? `rgba(183,156,240,${.16*al})` : `rgba(150,215,250,${.18*al})`;
+      g2.fill();
+      g2.lineWidth = 2; 
+      g2.strokeStyle = b.tint==='v' ? `rgba(183,156,240,${.75*al})` : `rgba(126,200,242,${.8*al})`;
+      g2.stroke();
+      g2.beginPath(); g2.arc(b.x-b.r*.32, b.y-b.r*.34, Math.max(1,b.r*.2),0,6.283);
+      g2.fillStyle = `rgba(255,255,255,${.85*al})`; g2.fill();
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+
+</body>
+</html>

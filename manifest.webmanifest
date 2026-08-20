@@ -1,0 +1,15 @@
+{
+  "name": "비누방울 친구",
+  "short_name": "비누방울",
+  "description": "화날 때 마구 두들기면 뽀잉뽀잉 소리를 내며 튕겨나가는 비누방울 친구.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#EAF4FB",
+  "theme_color": "#EAF4FB",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}
